@@ -128,6 +128,7 @@ button{cursor:pointer}
       <button class="btn" type="button" id="exp">Sauvegarder le suivi (.json)</button>
       <label class="btn" for="imp" style="display:inline-flex;align-items:center">Charger une sauvegarde</label>
       <input type="file" id="imp" accept="application/json,.json" hidden>
+      <span id="sync" style="align-self:center;font-size:12.5px;color:var(--t3)"></span>
     </div>
   </div>
   <section class="dep" id="dep"></section>
@@ -147,7 +148,7 @@ button{cursor:pointer}
     <p>Délais OptimalGo de relance. Les étapes intermédiaires servent de points de contrôle pour ne pas découvrir un dossier incomplet au bout de deux mois.</p>
   </div>
   <section class="rules" id="rules"></section>
-  <p class="foot" id="foot">Données : Google Sheet Referentiel_Projets_Pipeline, onglet Pipeline_web (mis à jour chaque matin par l'analyse des mails), lu en direct à l'ouverture. Le type de procédure et la date de dépôt se lisent dans les colonnes « Procédure » et « Date de dépôt » du référentiel quand elles sont remplies (la valeur « Décision reçue » sort le dossier du suivi) ; sinon l'outil les déduit des notes. Les étapes cochées et les relances sont enregistrées dans ce navigateur : utiliser « Sauvegarder le suivi » pour en garder une copie dans OneDrive ou la passer à un collègue.<br>
+  <p class="foot" id="foot">Données : Google Sheet Referentiel_Projets_Pipeline, onglet Pipeline_web (mis à jour chaque matin par l'analyse des mails), lu en direct à l'ouverture. Le type de procédure et la date de dépôt se lisent dans les colonnes « Procédure » et « Date de dépôt » du référentiel quand elles sont remplies (la valeur « Décision reçue » sort le dossier du suivi) ; sinon l'outil les déduit des notes. Le suivi des dépôts (procédure, date, étapes cochées, relances, décisions) est partagé par toute l'équipe : il est enregistré dans l'onglet « Suivi_depots » du référentiel et se synchronise automatiquement (toutes les 2 minutes et à chaque clic). « Sauvegarder le suivi » en garde une copie de secours.<br>
   Sources des délais légaux : annonce solaire VD, la commune a 30 jours pour statuer (DGE-DIREN, Rappel des exigences légales, 25.11.2025) ; enquête publique de 30 jours, permis dispensé d'enquête art. 111 LATC / 72d RLATC, consultation de 10 jours dans certaines communes (formation interne OG, Procédures d'autorisation des PAC – Vaud) ; aucun travail ni achat avant l'accord écrit de subvention (Programme Bâtiments VD 2026) ; chantier annoncé 30 jours avant le début des travaux (VD, travaux énergétiques). Les délais de relance (10 j, 2 semaines, 3 semaines, 2 mois) sont la pratique OptimalGo.</p>
 </main>
 
@@ -155,6 +156,8 @@ button{cursor:pointer}
 {
 const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vS-9WPL67Xe6QV7JbzMTXB6_Zn1imLCf478XrvgN6ppkGoRWRfbtouhGTBld4vsXco7XjwdnEaWWmVV/pub?gid=777000001&single=true&output=csv';
 const KEY='og-priorites-v1';
+/* Lien /exec de l'application Apps Script « Suivi dépôts OptimalGo » (suivi partagé). Vide = suivi enregistré sur ce poste uniquement. */
+const SYNC_URL='https://script.google.com/macros/s/AKfycbxF9XTpvBrEs8qzkx7dGpocAfpOVRiZc7grAq7e7L6u-3hhYGeV_UQxB_0QCMsjKQsMNw/exec';
 const PEOPLE=[
  {id:'tf',name:'Thomas',col:'#1C2C54',soft:'#E8ECF4',re:/thomas|filipetto/i},
  {id:'lc',name:'Laetitia',col:'#7B5EA7',soft:'#EFE9F7',re:/laetitia|chiappini/i},
@@ -230,6 +233,62 @@ const P=id=>PEOPLE.find(p=>p.id===id);
 let S={me:'all',dep:{}};
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&typeof x==='object')S=Object.assign(S,x)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- synchronisation avec le référentiel (onglet Suivi_depots) ---------- */
+let PEND={};
+try{PEND=JSON.parse(localStorage.getItem(KEY+'-pending')||'{}')||{}}catch(e){}
+const savePend=()=>{try{localStorage.setItem(KEY+'-pending',JSON.stringify(PEND))}catch(e){}};
+let SYNC={busy:false,at:null,err:false};
+const hm=d=>d.toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit'});
+function syncStatus(){
+ const el=$('sync');if(!el)return;
+ const n=Object.keys(PEND).length;
+ if(!SYNC_URL){el.textContent='Suivi enregistré sur ce poste uniquement';return}
+ if(SYNC.err)el.innerHTML='<span style="color:var(--bad)">Hors connexion'+(n?' : '+n+' modification'+(n>1?'s':'')+' en attente, envoi automatique au retour':'')+'</span>';
+ else if(SYNC.busy)el.textContent='Synchronisation…';
+ else el.textContent='Suivi partagé avec l\'équipe'+(SYNC.at?' · synchronisé à '+hm(SYNC.at):'');
+}
+/* fusion : pour chaque projet, la version la plus récente gagne */
+function merge(dep){
+ let ch=false;
+ for(const k in dep){const sv=dep[k],lv=S.dep[k];
+  if(!lv||(sv.t||0)>(lv.t||0)){if(!PEND[k]||(sv.t||0)>(lv&&lv.t||0)){S.dep[k]=sv;delete PEND[k];ch=true}}}
+ for(const k in S.dep){const sv=dep[k],lv=S.dep[k];if(!sv||(lv.t||0)>(sv.t||0))PEND[k]=1}
+ save();savePend();return ch;
+}
+function post(){
+ const keys=Object.keys(PEND).filter(k=>S.dep[k]);
+ if(!keys.length)return Promise.resolve(null);
+ return fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+  body:JSON.stringify({items:keys.map(k=>({k,v:S.dep[k]}))})}).then(r=>r.json()).then(o=>{
+   if(!o||!o.ok)throw new Error('réponse invalide');
+   keys.forEach(k=>{if(o.dep[k]&&(o.dep[k].t||0)>=(S.dep[k].t||0))delete PEND[k]});
+   savePend();return o;
+  });
+}
+function sync(){
+ if(!SYNC_URL||SYNC.busy){syncStatus();return Promise.resolve()}
+ SYNC.busy=true;syncStatus();
+ return fetch(SYNC_URL+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(o=>{
+  if(!o||!o.ok)throw new Error('réponse invalide');
+  const ch=merge(o.dep||{});
+  return post().then(p=>{if(p&&p.dep)merge(p.dep);return ch||!!p});
+ }).then(ch=>{SYNC.err=false;SYNC.at=new Date();if(ch&&ALL.length)render()})
+ .catch(()=>{SYNC.err=true})
+ .then(()=>{SYNC.busy=false;syncStatus()});
+}
+let pushT=null;
+/* à appeler après chaque modification d'un dossier */
+function touch(k){
+ const e=ent(k),me=P(S.me);
+ e.t=Date.now();e.by=me?me.name:(e.by||'');
+ PEND[k]=1;savePend();
+ clearTimeout(pushT);pushT=setTimeout(()=>{
+  if(!SYNC_URL||SYNC.busy)return syncStatus();
+  SYNC.busy=true;syncStatus();
+  post().then(p=>{if(p&&p.dep&&merge(p.dep))render();SYNC.err=false;SYNC.at=new Date()}).catch(()=>{SYNC.err=true}).then(()=>{SYNC.busy=false;syncStatus()});
+ },600);
+}
 
 let ALL=[],OPEN={};
 
@@ -400,7 +459,7 @@ function renderDep(){
   const nx=d.finished?'<div class="nx">Toutes les étapes sont cochées. Marquer la décision comme reçue.</div>':
    d.next?'<div class="nx'+(d.left<0?' late':'')+'"><b>'+(d.left<0?'En retard de '+(-d.left)+' j':d.left===0?'Aujourd\'hui':'Le '+fmt(d.due))+'</b> — '+esc(d.next[1])+'</div>':
    '<div class="nx">'+(R.d?'Saisir la date de dépôt pour lancer le décompte.':'Pas de délai tant que le dossier n\'est pas déposé.')+'</div>';
-  return '<div class="dp" data-k="'+esc(p.key)+'"><div><div class="t">'+esc(p.ca)+'</div><div class="c">'+esc(p.client)+' · '+esc(p.off)+' · '+esc(p.respName||'sans responsable')+'</div><div class="c" style="margin-top:4px">'+esc(p.notes)+'</div></div>'+
+  return '<div class="dp" data-k="'+esc(p.key)+'"><div><div class="t">'+esc(p.ca)+'</div><div class="c">'+esc(p.client)+' · '+esc(p.off)+' · '+esc(p.respName||'sans responsable')+'</div>'+(S.dep[p.key]&&S.dep[p.key].t>1?'<div class="c" style="margin-top:2px;color:var(--teal-d)">Suivi mis à jour'+(S.dep[p.key].by?' par '+esc(S.dep[p.key].by):'')+' le '+fmtY(new Date(S.dep[p.key].t))+' à '+hm(new Date(S.dep[p.key].t))+'</div>':'')+'<div class="c" style="margin-top:4px">'+esc(p.notes)+'</div></div>'+
    '<div><label for="pr-'+esc(p.key)+'">Procédure</label><select id="pr-'+esc(p.key)+'" data-f="proc"'+(d.sheetProc?' disabled title="Valeur du référentiel"':'')+'>'+ORDER.map(o=>'<option value="'+o+'"'+(o===d.proc?' selected':'')+'>'+esc(PROCS[o].lab)+'</option>').join('')+'</select>'+
    '<label for="dt-'+esc(p.key)+'" style="margin-top:8px">Date de dépôt</label><input type="date" id="dt-'+esc(p.key)+'" data-f="date" value="'+iso(d.date)+'"'+(d.sheetDate?' disabled title="Valeur du référentiel"':'')+'>'+(d.sheetProc||d.sheetDate?'<div class="c" style="margin-top:3px">'+(d.sheetProc&&d.sheetDate?'Procédure et date':d.sheetProc?'Procédure':'Date')+' lues dans le référentiel</div>':'')+(!d.sheetDate&&(d.auto||!(S.dep[p.key]||{}).date)?'<div class="flag">'+esc(d.flag)+'</div>':'')+'</div>'+
    '<div>'+bar+nx+(R.note?'<div class="c" style="margin-top:4px">'+esc(R.note)+'</div>':'')+'</div>'+
@@ -426,8 +485,8 @@ document.addEventListener('click',e=>{
  const t=e.target;
  const me=t.closest('[data-me]');if(me){S.me=me.dataset.me;save();render();return}
  const mo=t.closest('[data-more]');if(mo){OPEN[mo.dataset.more]=!OPEN[mo.dataset.more];render();return}
- const ro=t.closest('[data-reopen]');if(ro){ent(ro.dataset.reopen).closed=false;save();render();return}
- if(t.id==='addbtn'){const k=$('addsel').value;if(k){ent(k).proc=ent(k).proc||'camac';ent(k).date=ent(k).date||iso(TODAY);save();render()}return}
+ const ro=t.closest('[data-reopen]');if(ro){ent(ro.dataset.reopen).closed=false;touch(ro.dataset.reopen);save();render();return}
+ if(t.id==='addbtn'){const k=$('addsel').value;if(k){ent(k).proc=ent(k).proc||'camac';ent(k).date=ent(k).date||iso(TODAY);touch(k);save();render()}return}
  if(t.id==='reload'){load();return}
  if(t.id==='exp'){const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Suivi_depots_'+iso(TODAY)+'.json';document.body.appendChild(a);a.click();a.remove();return}
  const ac=t.closest('[data-a]');if(!ac)return;
@@ -435,16 +494,16 @@ document.addEventListener('click',e=>{
  if(ac.dataset.a==='done'&&d.next){s.done=s.done||{};for(let i=0;i<=d.ni;i++)s.done[i]=true;s.relance=''}
  if(ac.dataset.a==='call')s.relance=iso(TODAY);
  if(ac.dataset.a==='close')s.closed=true;
- save();render();
+ touch(k);save();render();
 });
 document.addEventListener('change',e=>{
  const t=e.target,row=t.closest('[data-k]');
- if(t.id==='imp'&&t.files[0]){t.files[0].text().then(x=>{try{const o=JSON.parse(x);if(o&&o.dep){S.dep=Object.assign(S.dep,o.dep);save();render()}}catch(err){$('error').innerHTML='<div class="err">Fichier de sauvegarde illisible.</div>'}});t.value='';return}
+ if(t.id==='imp'&&t.files[0]){t.files[0].text().then(x=>{try{const o=JSON.parse(x);if(o&&o.dep){S.dep=Object.assign(S.dep,o.dep);Object.keys(o.dep).forEach(touch);save();render()}}catch(err){$('error').innerHTML='<div class="err">Fichier de sauvegarde illisible.</div>'}});t.value='';return}
  if(!row||!t.dataset.f)return;
  const s=fix(row.dataset.k);
  if(t.dataset.f==='proc'){s.proc=t.value;s.done={};s.relance=''}
  if(t.dataset.f==='date'){s.date=t.value;s.done={};s.relance=''}
- save();render();
+ touch(row.dataset.k);save();render();
 });
 
 /* Deuxième voie quand le fichier est ouvert depuis l'ordinateur (file://) : l'API de visualisation Google en JSONP */
@@ -483,8 +542,13 @@ function load(){
  });
 }
 renderRules();
+syncStatus();
 load();
+sync();
 setInterval(load,10*60*1000);
+setInterval(sync,2*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+window.addEventListener('online',sync);
 }
 </script>
 </body>
