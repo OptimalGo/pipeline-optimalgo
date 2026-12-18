@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Priorités du jour et de la semaine — OptimalGo</title>
+<meta name="claude:search" content="Tableau de bord des priorités OptimalGo : liste du jour et de la semaine tirée du référentiel des projets, avec le suivi des dépôts d'autorisation (annonces solaires, annonces PAC, permis 72d, permis CAMAC) et la date de la prochaine relance téléphonique.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1C2C54;--navy2:#2A3D6E;--navy-s:#E8ECF4;--teal:#2DC5A2;--teal-d:#1E9C80;--teal-s:#E3F7F1;--bg:#F5F7FA;--line:#DFE4EC;--t2:#55627D;--t3:#8C97AD;--warn:#D9822B;--warn-t:#B5651D;--warn-s:#FDF1E4;--bad:#C8423B;--bad-s:#FBE9E8;--sh:0 1px 3px rgba(28,44,84,.06),0 4px 14px rgba(28,44,84,.05)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--navy);font:15px/1.5 'Barlow',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.ff{font-family:'Outfit','Barlow',sans-serif;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#fff}
+.top-in{max-width:1320px;margin:0 auto;padding:18px 20px 22px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end}
+.top h1{font-size:30px;line-height:1.1;font-weight:600}
+.top p{margin:4px 0 0;color:rgba(255,255,255,.7);font-size:14px}
+.who{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.who span{font-size:13px;color:rgba(255,255,255,.7);margin-right:4px}
+.who button{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:20px;padding:8px 14px;min-height:40px;font-weight:500}
+.who button.on{background:var(--teal);border-color:var(--teal);color:var(--navy);font-weight:600}
+.whois{width:100%;margin:0;text-align:right;font-size:13px;color:rgba(255,255,255,.65)}
+.state{display:flex;gap:8px;align-items:center;font-size:13px;color:rgba(255,255,255,.75);width:100%}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--teal)}
+.dot.err{background:var(--bad)}
+.state button{background:none;border:0;color:var(--teal);font-weight:600;padding:6px}
+.err{background:var(--bad-s);color:var(--bad);border:1px solid #F2C4C1;border-radius:10px;padding:12px 14px;margin-bottom:14px}
+</style>
+<header class="top"><div class="top-in">
+  <div>
+    <h1 id="title">Priorités</h1>
+    <p id="subtitle">Chargement du référentiel des projets…</p>
+  </div>
+  <div class="who" id="who"><span>Pour</span></div>
+  <p class="whois" id="whois"></p>
+  <div class="state"><span class="dot" id="dot"></span><span id="upd">Connexion…</span><button type="button" id="reload">Actualiser</button></div>
+</div></header>
+
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:20px 20px 48px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:20px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--sh)}
+.kpi b{display:block;font:600 30px/1.1 'Outfit',sans-serif}
+.kpi span{font-size:13px;color:var(--t2)}
+.kpi.bad b{color:var(--bad)}.kpi.warn b{color:var(--warn-t)}.kpi.ok b{color:var(--teal-d)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px;align-items:start}
+.col{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
+.col-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px}
+.col-h h2{font-size:20px}
+.col-h .n{font:600 13px 'Outfit',sans-serif;background:var(--navy-s);padding:2px 10px;border-radius:20px}
+.col-h p{margin:0 0 0 auto;font-size:13px;color:var(--t3)}
+.col.today .col-h{background:var(--navy);color:#fff}
+.col.today .col-h p{color:rgba(255,255,255,.65)}
+.col.today .col-h .n{background:var(--teal);color:var(--navy)}
+.grp{padding:4px 0 6px}
+.grp h3{font:600 12px 'Outfit',sans-serif;color:var(--t3);padding:10px 16px 4px;letter-spacing:.02em}
+.it{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:0 12px;padding:9px 16px 9px 0;border-top:1px solid var(--line)}
+.grp h3+.it{border-top:0}
+.it i{border-radius:0 3px 3px 0;background:var(--navy-s)}
+.it.bad i{background:var(--bad)}.it.warn i{background:var(--warn)}.it.ok i{background:var(--teal)}.it.info i{background:var(--navy)}
+.it .t{font:600 14px 'Outfit',sans-serif}
+.it .t small{font:400 12px 'Barlow',sans-serif;color:var(--t3);margin-left:6px}
+.it .a{font-size:14px;margin-top:1px}
+.it .nt{font-size:12.5px;color:var(--t2);margin-top:2px}
+.it .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.tag{font:600 12px 'Outfit',sans-serif;padding:3px 8px;border-radius:6px;white-space:nowrap;background:var(--navy-s);color:var(--navy)}
+.it.bad .tag{background:var(--bad-s);color:var(--bad)}.it.warn .tag{background:var(--warn-s);color:var(--warn-t)}.it.ok .tag{background:var(--teal-s);color:var(--teal-d)}
+.av{font:600 11px 'Outfit',sans-serif;padding:2px 7px;border-radius:20px}
+.empty{padding:16px;color:var(--t3);font-size:14px}
+.more{display:block;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px;color:var(--navy);font-weight:600;font-size:13px}
+.more:hover{background:var(--navy-s)}
+</style>
+<main class="wrap">
+  <div id="error"></div>
+  <section class="kpis" id="kpis"></section>
+  <div class="cols">
+    <section class="col today" id="col-today"></section>
+    <section class="col" id="col-week"></section>
+  </div>
+
+<style>
+.sec{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin:32px 0 10px}
+.sec h2{font-size:22px}
+.sec p{margin:0;font-size:14px;color:var(--t2);flex:1 1 320px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;font-weight:600;font-size:13px}
+.btn:hover{border-color:var(--navy)}
+.btn.pr{background:var(--teal);border-color:var(--teal);color:var(--navy)}
+.dep{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh)}
+.dp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.6fr) auto;gap:10px 16px;padding:14px 16px;border-top:1px solid var(--line);align-items:start}
+.dp:first-child{border-top:0}
+.dp .t{font:600 15px 'Outfit',sans-serif}
+.dp .c{font-size:12.5px;color:var(--t3)}
+.dp label{display:block;font-size:12px;color:var(--t3);margin-bottom:2px}
+.dp select,.dp input{width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 8px;font-size:16px;background:#fff;min-height:40px}
+.dp .flag{font-size:12px;color:var(--warn-t);margin-top:3px}
+.bar{height:8px;background:var(--navy-s);border-radius:4px;position:relative;margin:24px 0 6px}
+.bar>b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--teal)}
+.bar.late>b{background:var(--bad)}
+.bar .j{position:absolute;top:-6px;width:2px;height:20px;background:var(--navy);opacity:.35}
+.bar .j.done{background:var(--teal-d);opacity:1}
+.bar .j em{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font:600 10px 'Outfit',sans-serif;font-style:normal;color:var(--t3);white-space:nowrap}
+.nx{font-size:13.5px}
+.nx b{font-family:'Outfit',sans-serif}
+.nx.late b{color:var(--bad)}
+.acts{display:flex;flex-direction:column;gap:6px}
+.acts .btn{white-space:nowrap}
+.closed{padding:12px 16px;font-size:13px;color:var(--t2);border-top:1px solid var(--line)}
+.closed button{background:none;border:0;color:var(--teal-d);font-weight:600;padding:4px}
+@media(max-width:760px){.dp{grid-template-columns:minmax(0,1fr)}.acts{flex-direction:row;flex-wrap:wrap}}
+.add{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:#FAFBFD;border-radius:0 0 12px 12px}
+.add select{flex:1 1 260px;border:1px solid var(--line);border-radius:7px;padding:7px 8px;font-size:16px;min-height:40px;background:#fff}
+</style>
+  <div class="sec">
+    <h2>Suivi des dépôts d'autorisation</h2>
+    <p>Chaque dossier déposé a un délai de retour. À l'échéance, on appelle l'autorité : pour une commune, un appel vaut mieux qu'un e-mail.</p>
+    <div class="tools">
+      <button class="btn" type="button" id="exp">Sauvegarder le suivi (.json)</button>
+      <label class="btn" for="imp" style="display:inline-flex;align-items:center">Charger une sauvegarde</label>
+      <input type="file" id="imp" accept="application/json,.json" hidden>
+    </div>
+  </div>
+  <section class="dep" id="dep"></section>
+
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.rule{background:#fff;border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:10px;padding:14px 16px}
+.rule h3{font-size:16px}
+.rule .d{font:600 26px 'Outfit',sans-serif;color:var(--teal-d);margin:2px 0 6px}
+.rule ol{margin:0;padding-left:20px;font-size:13.5px;color:var(--t2)}
+.rule li b{color:var(--navy);font-family:'Outfit',sans-serif}
+.rule p{font-size:12.5px;color:var(--t3);margin:8px 0 0}
+.foot{margin-top:28px;font-size:12.5px;color:var(--t3);line-height:1.6}
+</style>
+  <div class="sec">
+    <h2>Délais et étapes intermédiaires</h2>
+    <p>Délais OptimalGo de relance. Les étapes intermédiaires servent de points de contrôle pour ne pas découvrir un dossier incomplet au bout de deux mois.</p>
+  </div>
+  <section class="rules" id="rules"></section>
+  <p class="foot" id="foot">Données : Google Sheet Referentiel_Projets_Pipeline, onglet Pipeline_web (mis à jour chaque matin par l'analyse des mails), lu en direct à l'ouverture. Le type de procédure et la date de dépôt se lisent dans les colonnes « Procédure » et « Date de dépôt » du référentiel quand elles sont remplies (la valeur « Décision reçue » sort le dossier du suivi) ; sinon l'outil les déduit des notes. Les étapes cochées et les relances sont enregistrées dans ce navigateur : utiliser « Sauvegarder le suivi » pour en garder une copie dans OneDrive ou la passer à un collègue.<br>
+  Sources des délais légaux : annonce solaire VD, la commune a 30 jours pour statuer (DGE-DIREN, Rappel des exigences légales, 25.11.2025) ; enquête publique de 30 jours, permis dispensé d'enquête art. 111 LATC / 72d RLATC, consultation de 10 jours dans certaines communes (formation interne OG, Procédures d'autorisation des PAC – Vaud) ; aucun travail ni achat avant l'accord écrit de subvention (Programme Bâtiments VD 2026) ; chantier annoncé 30 jours avant le début des travaux (VD, travaux énergétiques). Les délais de relance (10 j, 2 semaines, 3 semaines, 2 mois) sont la pratique OptimalGo.</p>
+</main>
+
+<script>
+{
+const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vS-9WPL67Xe6QV7JbzMTXB6_Zn1imLCf478XrvgN6ppkGoRWRfbtouhGTBld4vsXco7XjwdnEaWWmVV/pub?gid=777000001&single=true&output=csv';
+const KEY='og-priorites-v1';
+const PEOPLE=[
+ {id:'tf',name:'Thomas',col:'#1C2C54',soft:'#E8ECF4',re:/thomas|filipetto/i},
+ {id:'lc',name:'Laetitia',col:'#7B5EA7',soft:'#EFE9F7',re:/laetitia|chiappini/i},
+ {id:'su',name:'Sébastien',col:'#B5651D',soft:'#FDF1E4',re:/s[ée]bastien|unal/i},
+ {id:'mf',name:'Marine',col:'#1E9C80',soft:'#E3F7F1',re:/marine|faur/i}];
+const STAGES=['Prospection','Visite technique','Étude','Offre envoyée','Offre acceptée','Demande d\'autorisations','Autorisations obtenues','Chantier planifié','Chantier en cours','Mise en service'];
+const STALE=[[21,'Prospect sans suite : relancer ou classer'],[15,'Visite faite, offre qui tarde'],[15,'Étude en cours, offre qui tarde'],[21,'Offre sans réponse : relancer le client'],[21,'Offre acceptée sans suite : acompte, planning ou autorisations'],[30,'Autorisation en attente : relancer l\'autorité'],[21,'Autorisation obtenue : planifier le chantier'],[21,'Chantier planifié : vérifier commandes et date'],[14,'Chantier en cours sans nouvelles'],[21,'Mise en service faite : facture finale et clôture']];
+
+/* Procédures : délai de relance (jours depuis le dépôt) et étapes intermédiaires [jour, libellé] */
+const PROCS={
+ annonceSol:{lab:'Annonce solaire',court:'Annonce solaire',d:10,qui:'Commune',
+  j:[[3,'Accusé de réception de la commune (sinon vérifier l\'envoi)'],[10,'Pas de retour : appeler le service technique communal'],[30,'Fin du délai légal de 30 j : dispense, ou renvoi en permis']],
+  note:'Le délai légal de la commune est de 30 jours ; on appelle dès le 10e jour sans nouvelles.'},
+ annoncePac:{lab:'Annonce PAC (art. 68c RLATC)',court:'Annonce PAC',d:14,qui:'Commune',
+  j:[[5,'Accusé de réception, dossier complet (plan de situation, fiche technique)'],[14,'Pas de décision écrite : appeler la commune'],[21,'Décision écrite reçue ? Sinon rappeler. Pas de travaux avant']],
+  note:'Aucun travail ni commande avant la décision écrite de la commune (et l\'accord écrit de subvention).'},
+ pac72d:{lab:'PAC en permis dispensé d\'enquête (72d)',court:'PAC 72d',d:21,qui:'Commune (+ CAMAC si préavis cantonal)',
+  j:[[5,'Dossier reçu complet, n° de dossier communal ou ACTIS'],[10,'Dispense d\'enquête accordée ? Consultation de 10 j des voisins selon la commune'],[15,'Préavis cantonaux CAMAC (bruit, DIREN, eaux souterraines) si requis'],[21,'Permis attendu : appeler la commune']],
+  note:'La dispense d\'enquête reste une décision libre de la municipalité : si elle exige l\'enquête, passer le dossier en CAMAC complète.'},
+ camac:{lab:'PAC en permis CAMAC complet (enquête publique)',court:'CAMAC complète',d:60,qui:'Commune et CAMAC',
+  j:[[7,'Accusé de réception, dossier complet, n° CAMAC'],[21,'Mise à l\'enquête publiée (FAO) : noter la date de fin'],[52,'Fin de l\'enquête de 30 j : oppositions ? (y répondre vite)'],[60,'Synthèse CAMAC et permis attendus : appeler la commune']],
+  note:'Après le permis : délai de recours, accord de subvention, avis à l\'ECA, annonce du chantier 30 j avant. Blocage le plus fréquent : dossier jugé incomplet au contrôle communal et découvert tard, d\'où l\'appel de contrôle à J+7.'},
+ subv:{lab:'Subvention (Programme Bâtiments)',court:'Subvention',d:30,qui:'DIREN / OCEN',
+  j:[[7,'Accusé de réception, n° de demande'],[30,'Décision d\'octroi attendue : relancer']],
+  note:'Vaud 2026 : aucune acquisition ni travail avant l\'accord écrit.'},
+ autre:{lab:'Autre démarche (GRD, CEL, OCEN…)',court:'Autre',d:30,qui:'Autorité ou GRD',
+  j:[[30,'Pas de réponse : relancer']],note:''},
+ nonDepose:{lab:'Pas encore déposé',court:'Non déposé',d:null,qui:'',j:[],note:''}
+};
+const ORDER=['annonceSol','annoncePac','pac72d','camac','subv','autre','nonDepose'];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=86400000;
+const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const TODAY=day0(new Date());
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const diff=(a,b)=>Math.round((day0(a)-day0(b))/DAY);
+const iso=d=>d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):'';
+const fromIso=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const fmt=d=>d?d.toLocaleDateString('fr-CH',{weekday:'short',day:'2-digit',month:'2-digit'}):'–';
+const fmtY=d=>d?d.toLocaleDateString('fr-CH',{day:'2-digit',month:'2-digit',year:'numeric'}):'–';
+
+function parseDate(s){
+ s=(s||'').trim();if(!s)return null;
+ if(/^\d{4}-\d{2}-\d{2}/.test(s)){const d=new Date(s);return isNaN(d)?null:day0(d)}
+ const m=s.match(/^(\d{1,2})[.\/,\- ](\d{1,2})[.\/,\- ](\d{2,4})$/);
+ if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1])}
+ return null;
+}
+/* jj.mm sans année : année la plus proche d'une date de référence */
+function dm(d,m,y,ref){
+ if(y){y=+y;if(y<100)y+=2000;return new Date(y,m-1,d)}
+ const c=[ref.getFullYear()-1,ref.getFullYear(),ref.getFullYear()+1].map(Y=>new Date(Y,m-1,d));
+ return c.sort((a,b)=>Math.abs(a-ref)-Math.abs(b-ref))[0];
+}
+function parseCSV(t){
+ const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}
+  else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!=='\r')f+=c}
+ if(f!==''||row.length){row.push(f);rows.push(row)}
+ return rows;
+}
+const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+/* valeurs de la colonne « Procédure » du référentiel */
+const SHEETPROC={annoncesolaire:'annonceSol',annoncepac:'annoncePac',pac72d:'pac72d',camaccomplete:'camac',subvention:'subv',autre:'autre',pasencoredepose:'nonDepose',decisionrecue:'recue'};
+const person=s=>{for(const p of PEOPLE)if(p.re.test(s||''))return p.id;return null};
+const P=id=>PEOPLE.find(p=>p.id===id);
+
+/* ---------- état local ---------- */
+let S={me:'all',dep:{}};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&typeof x==='object')S=Object.assign(S,x)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+let ALL=[],OPEN={};
+
+function build(rows){
+ const out=[];
+ for(let i=1;i<rows.length;i++){
+  const c=rows[i],g=k=>(c[k]||'').trim();
+  const ca=g(0),off=g(1);if(!ca&&!off)continue;
+  const m=g(6).match(/^(\d+)/),st=m?+m[1]-1:-1;
+  if(st>=10)continue;
+  const p={key:(ca+'|'+off).replace(/\s+/g,' '),ca:ca||off,off,client:g(2),type:g(3),respName:g(4),collabName:g(5),
+   resp:person(g(4)),collab:person(g(5)),st,etape:g(6),rem:g(7),dEtape:parseDate(g(8)),ia:parseDate(g(9)),notes:g(10),moved:/^oui/i.test(g(11)),sProc:SHEETPROC[norm(g(12))]||'',sDate:parseDate(g(13))};
+  p.owner=p.resp||p.collab||'tf';
+  p.noResp=!p.resp&&!p.collab;
+  p.last=p.ia||p.dEtape;
+  p.days=p.last?diff(TODAY,p.last):null;
+  out.push(p);
+ }
+ return out;
+}
+/* Filtre : responsable ou collaborateur ; Thomas reçoit aussi les projets sans responsable ; Laetitia aussi les CEL, RCP et CA */
+const mine=p=>S.me==='all'||p.resp===S.me||p.collab===S.me||(p.noResp&&S.me==='tf')||(S.me==='lc'&&/cel|rcp|\bca\b/i.test(p.type));
+const WHO={all:'Tous les projets ouverts',tf:'Projets où Thomas est responsable ou collaborateur, et projets sans responsable',lc:'Projets où Laetitia est responsable ou collaborateur, et toutes les CEL, RCP et CA',su:'Projets où Sébastien est responsable ou collaborateur',mf:'Projets où Marine est responsable ou collaborateur'};
+
+/* ---------- dépôts : détection et calcul ---------- */
+function guessProc(p){
+ const t=(p.rem+' '+p.notes).toLowerCase();
+ if(/d[ée]posera|à d[ée]poser|pas encore d[ée]pos/.test(t))return 'nonDepose';
+ if(/72 ?d|dispens\w* d.enqu|proc[ée]dure simplifi/.test(t))return 'pac72d';
+ if(/annonce/.test(t)&&/solaire|\bpv\b|photovolta/.test(t))return 'annonceSol';
+ if(/annonce/.test(t)&&/pac|pompe/.test(t))return 'annoncePac';
+ if(/camac|enqu[eê]te|permis|autor/.test(t))return 'camac';
+ if(/subvention/.test(t))return 'subv';
+ return 'autre';
+}
+function guessDate(p,re){
+ const t=p.notes;let best=null;
+ const r=new RegExp("(?:"+re.source+")[^.;]{0,60}?(?:le |du )?(\\d{1,2})\\.(\\d{1,2})(?:\\.(\\d{2,4}))?",'gi');
+ let m;while((m=r.exec(t))){const d=dm(+m[1],+m[2],m[3],p.ia||TODAY);if(d<=TODAY&&(!best||d>best))best=d}
+ return best;
+}
+function depInfo(p){
+ const s=S.dep[p.key]||{};
+ const fromSheet=p.sProc&&p.sProc!=='recue'?p.sProc:'';
+ const proc=fromSheet||s.proc||guessProc(p);
+ let date=p.sDate||fromIso(s.date),flag='';
+ if(!date){
+  const n=guessDate(p,/d[ée]pos|soumis|envoy|transmis/);
+  if(n){date=n;flag='Date lue dans les notes : à confirmer'}
+  else if(p.dEtape){date=p.dEtape;flag='Date de la dernière étape : à confirmer'}
+  else if(p.last){date=p.last;flag='Date estimée (dernière activité) : à corriger'}
+  else flag='Date de dépôt à saisir';
+ }
+ const relance=fromIso(s.relance)||(!s.date&&!s.relance?guessDate(p,/relanc/):null);
+ const R=PROCS[proc],done=s.done||{};
+ const info={p,proc,R,date,flag,relance,done,closed:!!s.closed||p.sProc==='recue',auto:!S.dep[p.key]&&!p.sProc,sheetProc:!!fromSheet,sheetDate:!!p.sDate};
+ if(!R.d||!date)return info;
+ /* étape en cours : la dernière étape non cochée déjà atteinte, sinon la prochaine à venir */
+ const el=diff(TODAY,date);let ni=-1;
+ R.j.forEach((x,i)=>{if(!done[i]&&x[0]<=el)ni=i});
+ if(ni<0)ni=R.j.findIndex((x,i)=>!done[i]);
+ if(ni<0){info.finished=true;return info}
+ let due=add(date,R.j[ni][0]);
+ if(relance&&add(relance,7)>due&&relance>=add(date,R.j[ni][0]-7))due=add(relance,7);
+ info.next=R.j[ni];info.ni=ni;info.due=due;info.left=diff(due,TODAY);info.elapsed=diff(TODAY,date);
+ return info;
+}
+function depList(){
+ return ALL.filter(p=>!(S.dep[p.key]&&S.dep[p.key].removed)&&(p.st===5||S.dep[p.key]||p.sProc)).map(depInfo);
+}
+
+/* ---------- dates à venir citées dans les notes ---------- */
+function events(p){
+ const out=[],r=/(?:(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+)?\b(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?\b(?:\s*(?:à|vers)\s*(\d{1,2})\s*h\s*(\d{0,2}))?/gi;
+ let m;
+ while((m=r.exec(p.notes))){
+  const d=dm(+m[2],+m[3],m[4],p.ia||TODAY);
+  if(+m[2]<1||+m[2]>31||+m[3]<1||+m[3]>12)continue;
+  const k=diff(d,TODAY);if(k<0||k>7)continue;
+  const a=Math.max(0,p.notes.lastIndexOf('.',Math.max(0,m.index-2))+1),b=p.notes.indexOf(';',m.index);
+  let ctx=p.notes.slice(a,b<0?undefined:b).trim();
+  if(ctx.length>150)ctx=ctx.slice(0,147)+'…';
+  out.push({d,k,ctx,h:m[5]?m[5]+'h'+(m[6]||''):''});
+ }
+ return out;
+}
+
+/* ---------- priorités ---------- */
+function items(){
+ const L=[];
+ const pr=ALL.filter(mine);
+ const sel=PEOPLE.find(x=>x.id===S.me);
+ for(const di of depList()){
+  const p=di.p;if(!mine(p)||di.closed||!di.due)continue;
+  const late=di.left<0;
+  const call=/appeler|relancer/i.test(di.next[1]);
+  const it={p,g:'Autorités : dossiers déposés',ord:0,
+   a:(call?'Appeler ':'Contrôler : ')+esc(di.R.qui.toLowerCase())+' — '+esc(di.next[1]),
+   nt:esc(di.R.court)+' déposé le '+fmtY(di.date)+' (J+'+di.elapsed+')'+(di.relance?' · dernière relance '+fmtY(di.relance):''),
+   tag:late?'retard '+(-di.left)+' j':di.left===0?'aujourd\'hui':fmt(di.due),cls:late?'bad':di.left===0?'warn':'info'};
+  if(di.left<=0)L.push(Object.assign(it,{when:'today',sort:di.left}));
+  else if(di.left<=7)L.push(Object.assign(it,{when:'week',sort:di.left}));
+ }
+ for(const p of ALL)if(p.moved&&(mine(p)||(sel&&sel.re.test(p.notes))))
+  L.push({p,when:'today',g:'Nouveaux échanges (24 h)',ord:2,a:esc(p.notes),nt:esc(STAGES[p.st]||'Étape à renseigner')+(mine(p)?'':' · vous êtes cité'),tag:'nouveau',cls:'info',sort:0});
+ for(const p of pr){
+  for(const e of events(p))L.push({p,when:e.k===0?'today':'week',g:e.k===0?'Rendez-vous et échéances du jour':'Rendez-vous et échéances',ord:1,
+   a:esc(e.ctx),nt:'',tag:e.k===0?(e.h||'aujourd\'hui'):fmt(e.d)+(e.h?' '+e.h:''),cls:'ok',sort:e.k});
+  if(p.st<0){L.push({p,when:'week',g:'À renseigner dans le référentiel',ord:5,a:'Étape et responsable manquants',nt:esc(p.notes),tag:p.days!=null?p.days+' j':'',cls:'info',sort:-(p.days||0)});continue}
+  if(p.st===5||p.days==null)continue;
+  const [lim,why]=STALE[p.st];
+  if(p.days<=lim)continue;
+  const crit=p.days>=2*lim;
+  const engaged=p.st>=4;
+  const it={p,a:esc(why),nt:esc(p.notes),tag:p.days+' j',cls:crit?'bad':'warn',sort:-p.days/lim};
+  if(engaged&&crit)L.push(Object.assign(it,{when:'today',g:'Projets signés bloqués depuis longtemps',ord:3}));
+  else if(engaged)L.push(Object.assign(it,{when:'week',g:'Projets signés à relancer',ord:3}));
+  else L.push(Object.assign(it,{when:'week',g:crit?'Offres et prospects à relancer ou classer':'Offres et prospects à relancer',ord:crit?4.5:4}));
+ }
+ return L;
+}
+
+/* ---------- rendu ---------- */
+function itemHTML(x){
+ const p=x.p,o=P(p.owner);
+ return '<div class="it '+x.cls+'"><i></i><div><div class="t">'+esc(p.ca)+'<small>'+esc(p.client)+(p.off&&p.off!=='-'?' · '+esc(p.off):'')+'</small></div>'+
+  '<div class="a">'+x.a+'</div>'+(x.nt?'<div class="nt">'+x.nt+'</div>':'')+'</div>'+
+  '<div class="r"><span class="tag">'+esc(x.tag)+'</span>'+(S.me==='all'&&o?'<span class="av" style="background:'+o.soft+';color:'+o.col+'">'+o.name+'</span>':'')+'</div></div>';
+}
+function colHTML(id,title,sub,list){
+ const groups={};list.forEach(x=>{(groups[x.g]=groups[x.g]||{ord:x.ord,l:[]}).l.push(x)});
+ const gs=Object.entries(groups).sort((a,b)=>a[1].ord-b[1].ord);
+ let h='<div class="col-h"><h2>'+title+'</h2><span class="n">'+list.length+'</span><p>'+sub+'</p></div>';
+ if(!list.length)h+='<div class="empty">Rien d\'urgent ici.</div>';
+ for(const [g,o] of gs){
+  o.l.sort((a,b)=>a.sort-b.sort);
+  const k=id+g,lim=OPEN[k]?o.l.length:6;
+  h+='<div class="grp"><h3>'+esc(g)+' · '+o.l.length+'</h3>'+o.l.slice(0,lim).map(itemHTML).join('')+
+   (o.l.length>6?'<button class="more" type="button" data-more="'+esc(k)+'">'+(OPEN[k]?'Réduire':'Voir les '+o.l.length)+'</button>':'')+'</div>';
+ }
+ return h;
+}
+function render(){
+ const L=items(),T=L.filter(x=>x.when==='today'),W=L.filter(x=>x.when==='week');
+ const sel=P(S.me);
+ $('title').textContent='Priorités'+(sel?' de '+sel.name:' de l\'équipe');
+ $('subtitle').textContent=TODAY.toLocaleDateString('fr-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · jour et 7 prochains jours';
+ $('whois').textContent=WHO[S.me]||'';
+ $('who').innerHTML='<span>Pour</span>'+[{id:'all',name:'Toute l\'équipe'}].concat(PEOPLE).map(p=>'<button type="button" data-me="'+p.id+'" class="'+(S.me===p.id?'on':'')+'">'+p.name+'</button>').join('');
+ const deps=depList().filter(d=>mine(d.p)&&!d.closed&&d.R.d);
+ const late=deps.filter(d=>d.left!=null&&d.left<0).length;
+ const k=(v,l,c)=>'<div class="kpi '+c+'"><b>'+v+'</b><span>'+l+'</span></div>';
+ $('kpis').innerHTML=k(T.length,'à traiter aujourd\'hui',T.length?'warn':'ok')+k(W.length,'dans les 7 jours','')+
+  k(deps.length,'dépôts d\'autorisation en cours','')+k(late,'appels autorité en retard',late?'bad':'ok')+
+  k(ALL.filter(mine).filter(p=>p.moved).length,'projets bougés en 24 h','ok');
+ $('col-today').innerHTML=colHTML('t','Aujourd\'hui',fmt(TODAY),T);
+ $('col-week').innerHTML=colHTML('w','Cette semaine','jusqu\'au '+fmt(add(TODAY,7)),W);
+ renderDep();
+}
+function renderDep(){
+ const all=depList().filter(d=>mine(d.p));
+ const open=all.filter(d=>!d.closed).sort((a,b)=>(a.left==null?999:a.left)-(b.left==null?999:b.left));
+ const closed=all.filter(d=>d.closed);
+ let h=open.map(d=>{
+  const p=d.p,R=d.R,span=R.d?Math.max(R.d,...R.j.map(x=>x[0])):1;
+  const pct=d.elapsed!=null?Math.min(100,Math.max(0,d.elapsed/span*100)):0;
+  const bar=R.d&&d.date?'<div class="bar'+(d.left<0?' late':'')+'"><b style="width:'+pct+'%"></b>'+R.j.map((x,i)=>'<span class="j'+(d.done[i]?' done':'')+'" style="left:'+(x[0]/span*100)+'%" title="'+esc(x[1])+'"><em>J+'+x[0]+'</em></span>').join('')+'</div>':'';
+  const nx=d.finished?'<div class="nx">Toutes les étapes sont cochées. Marquer la décision comme reçue.</div>':
+   d.next?'<div class="nx'+(d.left<0?' late':'')+'"><b>'+(d.left<0?'En retard de '+(-d.left)+' j':d.left===0?'Aujourd\'hui':'Le '+fmt(d.due))+'</b> — '+esc(d.next[1])+'</div>':
+   '<div class="nx">'+(R.d?'Saisir la date de dépôt pour lancer le décompte.':'Pas de délai tant que le dossier n\'est pas déposé.')+'</div>';
+  return '<div class="dp" data-k="'+esc(p.key)+'"><div><div class="t">'+esc(p.ca)+'</div><div class="c">'+esc(p.client)+' · '+esc(p.off)+' · '+esc(p.respName||'sans responsable')+'</div><div class="c" style="margin-top:4px">'+esc(p.notes)+'</div></div>'+
+   '<div><label for="pr-'+esc(p.key)+'">Procédure</label><select id="pr-'+esc(p.key)+'" data-f="proc"'+(d.sheetProc?' disabled title="Valeur du référentiel"':'')+'>'+ORDER.map(o=>'<option value="'+o+'"'+(o===d.proc?' selected':'')+'>'+esc(PROCS[o].lab)+'</option>').join('')+'</select>'+
+   '<label for="dt-'+esc(p.key)+'" style="margin-top:8px">Date de dépôt</label><input type="date" id="dt-'+esc(p.key)+'" data-f="date" value="'+iso(d.date)+'"'+(d.sheetDate?' disabled title="Valeur du référentiel"':'')+'>'+(d.sheetProc||d.sheetDate?'<div class="c" style="margin-top:3px">'+(d.sheetProc&&d.sheetDate?'Procédure et date':d.sheetProc?'Procédure':'Date')+' lues dans le référentiel</div>':'')+(!d.sheetDate&&(d.auto||!(S.dep[p.key]||{}).date)?'<div class="flag">'+esc(d.flag)+'</div>':'')+'</div>'+
+   '<div>'+bar+nx+(R.note?'<div class="c" style="margin-top:4px">'+esc(R.note)+'</div>':'')+'</div>'+
+   '<div class="acts">'+(d.next?'<button class="btn pr" type="button" data-a="done">Étape faite</button>':'')+
+   (R.d?'<button class="btn" type="button" data-a="call">Relancé aujourd\'hui</button>':'')+
+   '<button class="btn" type="button" data-a="close">Décision reçue</button></div></div>';
+ }).join('');
+ if(!open.length)h='<div class="empty">Aucun dossier en attente d\'une autorité.</div>';
+ if(closed.length)h+='<div class="closed">'+closed.length+' décision'+(closed.length>1?'s':'')+' reçue'+(closed.length>1?'s':'')+' : '+closed.map(d=>esc(d.p.ca)+' <button type="button" data-reopen="'+esc(d.p.key)+'">rouvrir</button>').join(' · ')+'</div>';
+ const cand=ALL.filter(p=>mine(p)&&p.st!==5&&!S.dep[p.key]).sort((a,b)=>a.ca.localeCompare(b.ca));
+ h+='<div class="add"><select id="addsel" aria-label="Projet à ajouter au suivi"><option value="">Ajouter un dépôt pour un autre projet…</option>'+cand.map(p=>'<option value="'+esc(p.key)+'">'+esc(p.ca+' — '+p.client+' ('+(STAGES[p.st]||'sans étape')+')')+'</option>').join('')+'</select><button class="btn pr" type="button" id="addbtn">Ajouter</button></div>';
+ $('dep').innerHTML=h;
+}
+function renderRules(){
+ $('rules').innerHTML=['annonceSol','annoncePac','pac72d','camac','subv'].map(o=>{const R=PROCS[o];
+  return '<div class="rule"><h3>'+esc(R.lab)+'</h3><div class="d">'+(R.d>=60?'2 mois':R.d+' jours')+'</div><ol>'+R.j.map(x=>'<li><b>J+'+x[0]+'</b> '+esc(x[1])+'</li>').join('')+'</ol>'+(R.note?'<p>'+esc(R.note)+'</p>':'')+'</div>'}).join('');
+}
+
+/* ---------- événements ---------- */
+const ent=k=>(S.dep[k]=S.dep[k]||{});
+function fix(k){const p=ALL.find(x=>x.key===k),e=ent(k);if(p&&!e.date){const d=depInfo(p);e.date=iso(d.date);if(!e.proc)e.proc=d.proc}return e}
+document.addEventListener('click',e=>{
+ const t=e.target;
+ const me=t.closest('[data-me]');if(me){S.me=me.dataset.me;save();render();return}
+ const mo=t.closest('[data-more]');if(mo){OPEN[mo.dataset.more]=!OPEN[mo.dataset.more];render();return}
+ const ro=t.closest('[data-reopen]');if(ro){ent(ro.dataset.reopen).closed=false;save();render();return}
+ if(t.id==='addbtn'){const k=$('addsel').value;if(k){ent(k).proc=ent(k).proc||'camac';ent(k).date=ent(k).date||iso(TODAY);save();render()}return}
+ if(t.id==='reload'){load();return}
+ if(t.id==='exp'){const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Suivi_depots_'+iso(TODAY)+'.json';document.body.appendChild(a);a.click();a.remove();return}
+ const ac=t.closest('[data-a]');if(!ac)return;
+ const k=ac.closest('[data-k]').dataset.k,s=fix(k),p=ALL.find(x=>x.key===k),d=depInfo(p);
+ if(ac.dataset.a==='done'&&d.next){s.done=s.done||{};for(let i=0;i<=d.ni;i++)s.done[i]=true;s.relance=''}
+ if(ac.dataset.a==='call')s.relance=iso(TODAY);
+ if(ac.dataset.a==='close')s.closed=true;
+ save();render();
+});
+document.addEventListener('change',e=>{
+ const t=e.target,row=t.closest('[data-k]');
+ if(t.id==='imp'&&t.files[0]){t.files[0].text().then(x=>{try{const o=JSON.parse(x);if(o&&o.dep){S.dep=Object.assign(S.dep,o.dep);save();render()}}catch(err){$('error').innerHTML='<div class="err">Fichier de sauvegarde illisible.</div>'}});t.value='';return}
+ if(!row||!t.dataset.f)return;
+ const s=fix(row.dataset.k);
+ if(t.dataset.f==='proc'){s.proc=t.value;s.done={};s.relance=''}
+ if(t.dataset.f==='date'){s.date=t.value;s.done={};s.relance=''}
+ save();render();
+});
+
+/* Deuxième voie quand le fichier est ouvert depuis l'ordinateur (file://) : l'API de visualisation Google en JSONP */
+const SHEET_ID='1ffIdooCYqkJv9e8ONFC6bN4FB_VXHl_ZlJiROIdonZk',GID='777000001';
+function viaJsonp(){
+ return new Promise((ok,ko)=>{
+  const cb='ogData'+Date.now(),sc=document.createElement('script');
+  const done=()=>{try{delete window[cb]}catch(e){}sc.remove()};
+  const tm=setTimeout(()=>{done();ko(new Error('délai dépassé'))},20000);
+  window[cb]=res=>{clearTimeout(tm);done();
+   if(!res||res.status==='error'||!res.table){ko(new Error('réponse Google invalide'));return}
+   const cell=c=>c==null?'':(c.f!=null?String(c.f):c.v==null?'':String(c.v));
+   ok([res.table.cols.map(c=>c.label||'')].concat(res.table.rows.map(r=>r.c.map(cell))));
+  };
+  sc.onerror=()=>{clearTimeout(tm);done();ko(new Error('Google injoignable'))};
+  sc.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json;responseHandler:'+cb+'&gid='+GID+'&headers=1&t='+Date.now();
+  document.body.appendChild(sc);
+ });
+}
+function viaCsv(){
+ return fetch(CSV_URL+'&t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(txt=>{
+  if(/^\s*</.test(txt))throw new Error('le lien ne renvoie plus de CSV');return parseCSV(txt)});
+}
+function load(){
+ $('upd').textContent='Actualisation…';
+ const first=location.protocol==='file:'?viaJsonp:viaCsv,second=first===viaJsonp?viaCsv:viaJsonp;
+ first().catch(()=>second()).then(rows=>{
+  ALL=build(rows);
+  const lastIA=ALL.reduce((m,p)=>p.ia&&(!m||p.ia>m)?p.ia:m,null);
+  $('error').innerHTML='';$('dot').className='dot';
+  $('upd').textContent='Référentiel lu à '+new Date().toLocaleTimeString('fr-CH',{hour:'2-digit',minute:'2-digit'})+' · '+ALL.length+' projets ouverts · dernière analyse des mails le '+fmtY(lastIA);
+  render();
+ }).catch(err=>{
+  $('dot').className='dot err';$('upd').textContent='Référentiel inaccessible';
+  $('error').innerHTML='<div class="err"><b>Données indisponibles.</b> Le référentiel n\'a pas pu être lu ('+esc(err.message)+'). Vérifier la connexion internet, ouvrir le fichier avec Chrome ou Edge (double-clic dans le dossier OneDrive synchronisé, pas depuis l\'aperçu OneDrive en ligne), puis vérifier que le Google Sheet est toujours consultable par lien et que l\'onglet « Pipeline_web » est publié sur le Web.</div>';
+ });
+}
+renderRules();
+load();
+setInterval(load,10*60*1000);
+}
+</script>
+</body>
+</html>
